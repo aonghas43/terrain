@@ -27,10 +27,10 @@ class ElevationAPIBatch:
         500: "Internal Server Error: an unexpected error has occurred."
     }
 
-    def __init__(self, outputdir='C:\\temp', inputfile='input.csv'):
+    def __init__(self, outputdir='C:\\temp', inputfile='input.txt'):
         self.outputdir = outputdir
         self.inputfile = inputfile
-        self.locations = {}
+        self.locations = ""
         self.result = {}
         return
 
@@ -54,10 +54,7 @@ class ElevationAPIBatch:
         """
         """
         with open(self.inputfile, 'r', newline='', encoding='utf-8') as infile:
-            payload = [i for i in infile.readline()]
-
-        self.locations = "|".join(payload)
-
+            self.locations = '|'.join(infile.readlines()).replace('\n', '').replace('\r', '')
         return
 
     def send_batch(self) -> None:
@@ -67,17 +64,12 @@ class ElevationAPIBatch:
         resp = ''
         key = os.environ["APIKEY"]
         ep = str.format(self.APIendpoint, key, 'points', self.locations)
-        resp = requests.get(ep)
-        if not resp:
-            print("FAILED")
-            raise requests.HTTPError
-        sc = resp.status_code
-        if sc != 200:
-            if sc not in self.MESSAGES.keys:
-                resp.raise_for_status()
-            else:
-                print(self.MESSAGES[resp.statuscode])
-                raise requests.HTTPError
+        print('\n', ep, '\n')
+        try:
+            resp = requests.get(ep)
+            resp.raise_for_status()
+        except requests.exceptions.HTTPError as err:
+            raise err
         else:
             self.result = resp.json()["results"]
             # array of
